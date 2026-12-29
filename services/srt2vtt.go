@@ -72,9 +72,11 @@ func (s *SRT2VTT) get(ctx context.Context, src string) (string, error) {
 	// windows-1251 file. The "[Script Info]" marker itself is ASCII, so
 	// the raw-byte sniff works for any 8-bit charset (UTF-16/32 files
 	// fail this sniff, get detected structurally from the full body, and
-	// are re-sniffed after decoding below).
+	// are re-sniffed after decoding below). Keep a UTF-8 BOM in the
+	// sample: guessing from ASCII dialogue alone can corrupt the BOM
+	// on decoding and hide the "[Script Info]" header.
 	detectionSample := body
-	if isSSA(body) {
+	if !bytes.HasPrefix(body, astisub.BytesBOM) && isSSA(body) {
 		if dialogue := ssaDialogueText(body); len(dialogue) > 0 {
 			detectionSample = dialogue
 		}
@@ -126,7 +128,7 @@ func (s *SRT2VTT) get(ctx context.Context, src string) (string, error) {
 // brackets inside cue text, but its first non-blank line is a numeric
 // index, never this header.
 func isSSA(body []byte) bool {
-	head := bytes.TrimPrefix(body, []byte{0xEF, 0xBB, 0xBF})
+	head := bytes.TrimPrefix(body, astisub.BytesBOM)
 	for _, line := range bytes.SplitN(head, []byte("\n"), 32) {
 		line = bytes.TrimSpace(line)
 		if len(line) == 0 || line[0] == ';' {
