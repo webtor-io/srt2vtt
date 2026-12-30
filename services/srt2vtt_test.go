@@ -268,6 +268,12 @@ func TestASSConversion(t *testing.T) {
 			notWant: []string{"Dialogue:"},
 		},
 		{
+			name:    "ssa-utf8-bom",
+			src:     "\ufeff" + englishSSA,
+			want:    []string{"Hello from SSA format."},
+			notWant: []string{"Dialogue:"},
+		},
+		{
 			name:    "ass-windows-1251",
 			enc:     charmap.Windows1251,
 			charset: "windows-1251",
